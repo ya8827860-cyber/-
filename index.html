@@ -1,0 +1,519 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ماين كرافت الويب - نسخة الجوال</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #87CEEB;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        #game-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        /* علامة التصويب في المنتصف */
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            pointer-events: none;
+        }
+        #crosshair::before, #crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 0 2px #000;
+        }
+        #crosshair::before {
+            top: 9px;
+            left: 0;
+            width: 20px;
+            height: 2px;
+        }
+        #crosshair::after {
+            top: 0;
+            left: 9px;
+            width: 2px;
+            height: 20px;
+        }
+
+        /* واجهة التحكم باللمس */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        /* أزرار الحركة (اليسار) */
+        #dpad {
+            position: absolute;
+            bottom: 30px;
+            left: 25px;
+            width: 140px;
+            height: 140px;
+            pointer-events: auto;
+        }
+        .dpad-btn {
+            position: absolute;
+            width: 45px;
+            height: 45px;
+            background: rgba(255, 255, 255, 0.35);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            border-radius: 10px;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+        .dpad-btn:active {
+            background: rgba(255, 255, 255, 0.7);
+            color: #000;
+        }
+        #btn-up { top: 0; left: 47px; }
+        #btn-down { bottom: 0; left: 47px; }
+        #btn-left { top: 47px; left: 0; }
+        #btn-right { top: 47px; right: 0; }
+
+        /* أزرار التفاعل والقفز (اليمين) */
+        #actions {
+            position: absolute;
+            bottom: 30px;
+            right: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            pointer-events: auto;
+        }
+        .action-row {
+            display: flex;
+            gap: 12px;
+        }
+        .action-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.45);
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            color: white;
+            font-size: 13px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            backdrop-filter: blur(4px);
+        }
+        .action-btn:active {
+            transform: scale(0.92);
+            background: rgba(255, 255, 255, 0.8);
+            color: #000;
+        }
+        #btn-jump {
+            width: 132px;
+            height: 45px;
+            border-radius: 12px;
+        }
+
+        /* شريط اختيار نوع المكعبات في الأعلى */
+        #hotbar {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 6px;
+            border-radius: 12px;
+            pointer-events: auto;
+        }
+        .block-slot {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: white;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px #000;
+        }
+        .block-slot.active {
+            border-color: #FFD700;
+            transform: scale(1.1);
+        }
+
+        /* منطقة اللمس لتدوير الكاميرا */
+        #look-zone {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        #hint {
+            position: absolute;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            background: rgba(0,0,0,0.4);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container"></div>
+    <div id="look-zone"></div>
+    <div id="crosshair"></div>
+
+    <div id="ui-layer">
+        <div id="hotbar">
+            <div class="block-slot active" style="background-color: #4CAF50;" data-type="grass">عشب</div>
+            <div class="block-slot" style="background-color: #795548;" data-type="dirt">تراب</div>
+            <div class="block-slot" style="background-color: #9E9E9E;" data-type="stone">حجر</div>
+            <div class="block-slot" style="background-color: #D7CCC8; color:#333; text-shadow:none;" data-type="wood">خشب</div>
+            <div class="block-slot" style="background-color: #E53935;" data-type="brick">طوب</div>
+        </div>
+        <div id="hint">اسحب الشاشة للنظر حولك</div>
+
+        <!-- أزرار الحركة -->
+        <div id="dpad">
+            <div class="dpad-btn" id="btn-up">▲</div>
+            <div class="dpad-btn" id="btn-down">▼</div>
+            <div class="dpad-btn" id="btn-left">◀</div>
+            <div class="dpad-btn" id="btn-right">▶</div>
+        </div>
+
+        <!-- أزرار البناء والهدم والقفز -->
+        <div id="actions">
+            <div class="action-row">
+                <div class="action-btn" id="btn-break" style="border-color: #ff5252;">تكسير<br>✖</div>
+                <div class="action-btn" id="btn-place" style="border-color: #69f0ae;">بناء<br>✚</div>
+            </div>
+            <div class="action-btn" id="btn-jump">قفز ⬆</div>
+        </div>
+    </div>
+
+    <!-- استدعاء مكتبة Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // إعداد المشهد والكاميرا والمصيير
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB);
+        scene.fog = new THREE.Fog(0x87CEEB, 15, 55);
+
+        const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.getElementById('game-container').appendChild(renderer.domElement);
+
+        // الإضاءة
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.75);
+        dirLight.position.set(20, 40, 20);
+        scene.add(dirLight);
+
+        // خامات المكعبات مع حواف واضحة
+        const blockMaterials = {
+            grass: new THREE.MeshLambertMaterial({ color: 0x4CAF50 }),
+            dirt:  new THREE.MeshLambertMaterial({ color: 0x795548 }),
+            stone: new THREE.MeshLambertMaterial({ color: 0x9E9E9E }),
+            wood:  new THREE.MeshLambertMaterial({ color: 0xD7CCC8 }),
+            brick: new THREE.MeshLambertMaterial({ color: 0xE53935 })
+        };
+
+        let currentBlockType = 'grass';
+        const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+        const edgesGeo = new THREE.EdgesGeometry(boxGeo);
+        const lineMat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 });
+
+        const blocks = [];
+        const blockMap = new Map(); // لتسريع البحث ومنع تداخل المكعبات
+
+        function getKey(x, y, z) {
+            return `${Math.round(x)},${Math.round(y)},${Math.round(z)}`;
+        }
+
+        function addVoxel(x, y, z, type) {
+            const key = getKey(x, y, z);
+            if (blockMap.has(key)) return;
+
+            const mesh = new THREE.Mesh(boxGeo, blockMaterials[type] || blockMaterials.grass);
+            mesh.position.set(Math.round(x), Math.round(y), Math.round(z));
+            
+            // إضافة حدود خفيفة للمكعب ليشبه ماين كرافت
+            const wireframe = new THREE.LineSegments(edgesGeo, lineMat);
+            mesh.add(wireframe);
+
+            scene.add(mesh);
+            blocks.push(mesh);
+            blockMap.set(key, mesh);
+        }
+
+        function removeVoxel(mesh) {
+            if (!mesh) return;
+            const key = getKey(mesh.position.x, mesh.position.y, mesh.position.z);
+            if (mesh.position.y === -2) return; // حماية الأرضية الأساسية
+
+            scene.remove(mesh);
+            blockMap.delete(key);
+            const index = blocks.indexOf(mesh);
+            if (index > -1) blocks.splice(index, 1);
+        }
+
+        // بناء أرضية البداية وبعض التلال البسيطة
+        const worldSize = 14;
+        for (let x = -worldSize; x <= worldSize; x++) {
+            for (let z = -worldSize; z <= worldSize; z++) {
+                addVoxel(x, -2, z, 'stone');
+                addVoxel(x, -1, z, 'dirt');
+                addVoxel(x, 0, z, 'grass');
+            }
+        }
+        // إضافة شجرة بسيطة للزينة
+        addVoxel(3, 1, -4, 'wood');
+        addVoxel(3, 2, -4, 'wood');
+        addVoxel(3, 3, -4, 'grass');
+        addVoxel(2, 3, -4, 'grass');
+        addVoxel(4, 3, -4, 'grass');
+        addVoxel(3, 3, -3, 'grass');
+        addVoxel(3, 3, -5, 'grass');
+        addVoxel(3, 4, -4, 'grass');
+
+        // إعدادات اللاعب والفيزياء
+        const player = {
+            pos: new THREE.Vector3(0, 2.5, 5),
+            vel: new THREE.Vector3(0, 0, 0),
+            yaw: 0,
+            pitch: 0,
+            height: 1.7,
+            speed: 5.5,
+            jumpForce: 7.5,
+            onGround: false
+        };
+
+        // التحكم بالكاميرا عن طريق لمس الشاشة
+        const lookZone = document.getElementById('look-zone');
+        let lastTouchX = 0;
+        let lastTouchY = 0;
+        let lookTouchId = null;
+
+        lookZone.addEventListener('touchstart', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                if (lookTouchId === null) {
+                    lookTouchId = t.identifier;
+                    lastTouchX = t.clientX;
+                    lastTouchY = t.clientY;
+                    document.getElementById('hint').style.display = 'none';
+                }
+            }
+        }, { passive: false });
+
+        lookZone.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                if (t.identifier === lookTouchId) {
+                    const dx = t.clientX - lastTouchX;
+                    const dy = t.clientY - lastTouchY;
+                    lastTouchX = t.clientX;
+                    lastTouchY = t.clientY;
+
+                    player.yaw -= dx * 0.006;
+                    player.pitch -= dy * 0.006;
+                    player.pitch = Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, player.pitch));
+                }
+            }
+        }, { passive: false });
+
+        lookZone.addEventListener('touchend', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === lookTouchId) {
+                    lookTouchId = null;
+                }
+            }
+        });
+
+        // أزرار الحركة
+        const moveState = { forward: false, backward: false, left: false, right: false };
+
+        function bindBtn(id, prop) {
+            const btn = document.getElementById(id);
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); moveState[prop] = true; });
+            btn.addEventListener('touchend', (e) => { e.preventDefault(); moveState[prop] = false; });
+        }
+        bindBtn('btn-up', 'forward');
+        bindBtn('btn-down', 'backward');
+        bindBtn('btn-left', 'left');
+        bindBtn('btn-right', 'right');
+
+        // زر القفز
+        document.getElementById('btn-jump').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (player.onGround) {
+                player.vel.y = player.jumpForce;
+                player.onGround = false;
+            }
+        });
+
+        // شريط اختيار المكعبات
+        document.querySelectorAll('.block-slot').forEach(slot => {
+            slot.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                document.querySelectorAll('.block-slot').forEach(s => s.classList.remove('active'));
+                slot.classList.add('active');
+                currentBlockType = slot.getAttribute('data-type');
+            });
+        });
+
+        // نظام التصويب (Raycaster) للبناء والتكسير
+        const raycaster = new THREE.Raycaster();
+        raycaster.far = 7;
+
+        function getTargetBlock() {
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+            const intersects = raycaster.intersectObjects(blocks, false);
+            return intersects.length > 0 ? intersects[0] : null;
+        }
+
+        document.getElementById('btn-break').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const hit = getTargetBlock();
+            if (hit) {
+                removeVoxel(hit.object);
+            }
+        });
+
+        document.getElementById('btn-place').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const hit = getTargetBlock();
+            if (hit) {
+                const pos = hit.object.position.clone().add(hit.face.normal);
+                // منع وضع مكعب داخل جسم اللاعب
+                const distToPlayer = Math.hypot(pos.x - player.pos.x, pos.z - player.pos.z);
+                if (distToPlayer > 0.7 || Math.abs(pos.y - (player.pos.y - 0.8)) > 1.2) {
+                    addVoxel(pos.x, pos.y, pos.z, currentBlockType);
+                }
+            }
+        });
+
+        // التحقق من التصادم البسيط مع الأرضية
+        function checkCollision(x, y, z) {
+            const key = getKey(x, Math.floor(y), z);
+            return blockMap.has(key);
+        }
+
+        // حلقة التحديث الرئيسية
+        let prevTime = performance.now();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const time = performance.now();
+            const dt = Math.min((time - prevTime) / 1000, 0.1);
+            prevTime = time;
+
+            // تحديث اتجاه الكاميرا
+            const euler = new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ');
+            camera.quaternion.setFromEuler(euler);
+
+            // حساب متجهات الحركة الأفقية
+            const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), player.yaw);
+            const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), player.yaw);
+
+            const moveDir = new THREE.Vector3();
+            if (moveState.forward) moveDir.add(forward);
+            if (moveState.backward) moveDir.sub(forward);
+            if (moveState.right) moveDir.add(right);
+            if (moveState.left) moveDir.sub(right);
+            if (moveDir.length() > 0) moveDir.normalize();
+
+            // تطبيق الحركة الأفقية مع فحص التصادم
+            const nextX = player.pos.x + moveDir.x * player.speed * dt;
+            const nextZ = player.pos.z + moveDir.z * player.speed * dt;
+
+            if (!checkCollision(nextX, player.pos.y - 1.2, player.pos.z) && !checkCollision(nextX, player.pos.y - 0.2, player.pos.z)) {
+                player.pos.x = nextX;
+            }
+            if (!checkCollision(player.pos.x, player.pos.y - 1.2, nextZ) && !checkCollision(player.pos.x, player.pos.y - 0.2, nextZ)) {
+                player.pos.z = nextZ;
+            }
+
+            // الجاذبية والقفز
+            player.vel.y -= 20 * dt;
+            player.pos.y += player.vel.y * dt;
+
+            // فحص الوقوف على مكعب
+            const feetY = player.pos.y - player.height;
+            if (checkCollision(player.pos.x, feetY + 0.5, player.pos.z) && player.vel.y <= 0) {
+                player.pos.y = Math.floor(feetY + 0.5) + 0.5 + player.height;
+                player.vel.y = 0;
+                player.onGround = true;
+            } else {
+                player.onGround = false;
+            }
+
+            // إعادة اللاعب إذا سقط خارج العالم
+            if (player.pos.y < -15) {
+                player.pos.set(0, 5, 5);
+                player.vel.set(0, 0, 0);
+            }
+
+            camera.position.copy(player.pos);
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // تعديل الأبعاد عند تدوير الشاشة
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
+```
