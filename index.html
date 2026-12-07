@@ -4,64 +4,302 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ماين كرافت الويب</title>
+
 <style>
-*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87CEEB;font-family:"Segoe UI",Tahoma,sans-serif;touch-action:none}
-:root{--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
-#game-container{position:fixed;inset:0;z-index:1}
-#look-zone{position:fixed;inset:0;z-index:3}
-#ui{position:fixed;inset:0;z-index:10;pointer-events:none}
-#crosshair{position:fixed;top:50%;left:50%;width:24px;height:24px;transform:translate(-50%,-50%);z-index:5;pointer-events:none}
-#crosshair::before,#crosshair::after{content:"";position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 3px #000}
-#crosshair::before{top:11px;left:0;width:24px;height:2px}
-#crosshair::after{top:0;left:11px;width:2px;height:24px}
-#hotbar{position:fixed;top:calc(14px + var(--t));left:50%;transform:translateX(-50%);display:flex;gap:7px;padding:7px;border-radius:16px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.2);pointer-events:auto;backdrop-filter:blur(6px);max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
-#hotbar::-webkit-scrollbar{display:none}
-.block-slot{flex:0 0 auto;width:44px;height:44px;border-radius:10px;border:2px solid rgba(255,255,255,.35);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 2px #000;transition:.15s;cursor:pointer}
-.block-slot.active{border-color:#FFD54F;transform:scale(1.12);box-shadow:0 0 12px rgba(255,213,79,.55)}
-@media (max-width:480px){.block-slot{width:38px;height:38px;font-size:9px}}
-.pill{position:fixed;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;white-space:nowrap;pointer-events:none}
-#hint{top:calc(74px + var(--t));max-width:92vw;overflow:hidden;text-overflow:ellipsis;transition:opacity .4s}
-#kb-hint{bottom:calc(96px + var(--b));display:none}
-@media (pointer:fine){#kb-hint{display:block}}
-#toast{bottom:calc(230px + var(--b));background:rgba(0,0,0,.7);font-size:13px;padding:8px 18px;opacity:0;transition:opacity .3s;z-index:30}
-.top-buttons{position:fixed;top:calc(70px + var(--t));left:14px;display:flex;gap:8px;pointer-events:auto}
-.top-btn{width:40px;height:40px;border-radius:12px;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.5);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);cursor:pointer}
-.top-btn:active{background:rgba(255,255,255,.7);color:#111}
-#status{position:fixed;top:calc(70px + var(--t));right:14px;padding:7px 12px;border-radius:12px;background:rgba(0,0,0,.4);color:#fff;font-size:11px;pointer-events:none}
-#dpad{position:fixed;bottom:calc(26px + var(--b));left:20px;width:170px;height:170px;pointer-events:auto}
-.dpad-btn{position:absolute;width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.55);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
-.dpad-btn.active{background:rgba(255,255,255,.75);color:#111}
-#btn-up{top:0;left:57px}#btn-down{bottom:0;left:57px}#btn-left{top:57px;left:0}#btn-right{top:57px;right:0}
-#actions{position:fixed;bottom:calc(26px + var(--b));right:20px;display:flex;flex-direction:column;gap:12px;align-items:flex-end;pointer-events:auto}
-.action-row{display:flex;gap:12px}
-.action-btn{width:66px;height:66px;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.7);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;backdrop-filter:blur(4px);cursor:pointer}
-.action-btn.active{background:rgba(255,255,255,.8);color:#111}
-#btn-jump{width:144px;height:52px;border-radius:16px}
-#btn-fly{width:52px;height:52px;border-color:#82b1ff}
-#btn-fly.active{background:rgba(130,177,255,.85);color:#062a63}
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #87CEEB;
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  touch-action: none;
+}
+
+:root {
+  --t: env(safe-area-inset-top, 0px);
+  --b: env(safe-area-inset-bottom, 0px);
+}
+
+#game-container, #look-zone, #ui {
+  position: fixed;
+  inset: 0;
+}
+
+#game-container { z-index: 1; }
+#look-zone { z-index: 3; }
+#ui { z-index: 10; pointer-events: none; }
+
+#crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  pointer-events: none;
+}
+
+#crosshair::before, #crosshair::after {
+  content: "";
+  position: absolute;
+  background: rgba(255,255,255,.9);
+  box-shadow: 0 0 3px #000;
+}
+
+#crosshair::before { top: 11px; left: 0; width: 24px; height: 2px; }
+#crosshair::after { top: 0; left: 11px; width: 2px; height: 24px; }
+
+#hotbar {
+  position: fixed;
+  top: calc(14px + var(--t));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 7px;
+  padding: 7px;
+  max-width: calc(100vw - 16px);
+  overflow-x: auto;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 16px;
+  background: rgba(0,0,0,.45);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+#hotbar::-webkit-scrollbar { display: none; }
+
+.block-slot {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(255,255,255,.35);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #000;
+  transition: .15s;
+  cursor: pointer;
+}
+
+.block-slot.active {
+  border-color: #FFD54F;
+  transform: scale(1.12);
+  box-shadow: 0 0 12px rgba(255,213,79,.55);
+}
+
+@media (max-width: 480px) {
+  .block-slot { width: 38px; height: 38px; font-size: 9px; }
+}
+
+.pill {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(0,0,0,.45);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#hint {
+  top: calc(74px + var(--t));
+  max-width: 92vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity .4s;
+}
+
+#kb-hint {
+  bottom: calc(96px + var(--b));
+  display: none;
+}
+
+@media (pointer: fine) {
+  #kb-hint { display: block; }
+}
+
+#toast {
+  bottom: calc(230px + var(--b));
+  z-index: 30;
+  padding: 8px 18px;
+  background: rgba(0,0,0,.7);
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity .3s;
+}
+
+.top-buttons {
+  position: fixed;
+  top: calc(70px + var(--t));
+  left: 14px;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.top-btn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(255,255,255,.5);
+  border-radius: 12px;
+  background: rgba(0,0,0,.45);
+  color: #fff;
+  font-size: 17px;
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+}
+
+.top-btn:active {
+  background: rgba(255,255,255,.7);
+  color: #111;
+}
+
+#status {
+  position: fixed;
+  top: calc(70px + var(--t));
+  right: 14px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(0,0,0,.4);
+  color: #fff;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+#dpad {
+  position: fixed;
+  bottom: calc(26px + var(--b));
+  left: 20px;
+  width: 170px;
+  height: 170px;
+  pointer-events: auto;
+}
+
+.dpad-btn {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(255,255,255,.55);
+  border-radius: 16px;
+  background: rgba(255,255,255,.28);
+  color: #fff;
+  font-size: 22px;
+  backdrop-filter: blur(4px);
+}
+
+.dpad-btn.active {
+  background: rgba(255,255,255,.75);
+  color: #111;
+}
+
+#btn-up { top: 0; left: 57px; }
+#btn-down { bottom: 0; left: 57px; }
+#btn-left { top: 57px; left: 0; }
+#btn-right { top: 57px; right: 0; }
+
+#actions {
+  position: fixed;
+  right: 20px;
+  bottom: calc(26px + var(--b));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-end;
+  pointer-events: auto;
+}
+
+.action-row { display: flex; gap: 12px; }
+
+.action-btn {
+  width: 66px;
+  height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(255,255,255,.7);
+  border-radius: 50%;
+  background: rgba(0,0,0,.45);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+}
+
+.action-btn.active {
+  background: rgba(255,255,255,.8);
+  color: #111;
+}
+
+#btn-jump {
+  width: 144px;
+  height: 52px;
+  border-radius: 16px;
+}
+
+#btn-fly {
+  width: 52px;
+  height: 52px;
+  border-color: #82b1ff;
+}
+
+#btn-fly.active {
+  background: rgba(130,177,255,.85);
+  color: #062a63;
+}
 </style>
 </head>
+
 <body>
 <div id="game-container"></div>
 <div id="look-zone"></div>
 <div id="crosshair"></div>
+
 <div id="ui">
   <div id="hotbar"></div>
   <div id="hint" class="pill">اسحب في أي مكان للنظر • استخدم الأزرار للحركة والبناء</div>
-  <div id="kb-hint" class="pill">WASD للحركة • مسافة للقفز • Shift للركض • F للطيران • 1-9 للبلوكات • اضغط الشاشة لتفعيل الماوس</div>
+  <div id="kb-hint" class="pill">WASD للحركة • مسافة للقفز • Shift للركض • F للطيران • 1-9 للبلوكات</div>
   <div id="status">المكعبات: 0</div>
   <div id="toast" class="pill"></div>
+
   <div class="top-buttons">
     <div class="top-btn" id="btn-reset" title="عالم جديد">🗑</div>
-    <div class="top-btn" id="btn-sound" title="الصوت">🔊</div>
+    <div class="top-btn" id="btn-sound" title="المؤثرات الصوتية">🔊</div>
+    <div class="top-btn" id="btn-music" title="الموسيقى">🎵</div>
   </div>
+
   <div id="dpad">
     <div class="dpad-btn" id="btn-up">▲</div>
     <div class="dpad-btn" id="btn-down">▼</div>
     <div class="dpad-btn" id="btn-left">◀</div>
     <div class="dpad-btn" id="btn-right">▶</div>
   </div>
+
   <div id="actions">
     <div class="action-btn" id="btn-fly" title="الطيران">🕊️</div>
     <div class="action-row">
@@ -74,24 +312,33 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87CEEB;fon
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+"use strict";
+
 const $ = id => document.getElementById(id);
 
 // ===== المشهد =====
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87CEEB);
 scene.fog = new THREE.Fog(0x87CEEB, 24, 85);
+
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 150);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: "high-performance"
+});
+
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 $("game-container").appendChild(renderer.domElement);
+
 scene.add(new THREE.HemisphereLight(0xcfe5ff, 0x5a7a4a, 0.85));
+
 const sun = new THREE.DirectionalLight(0xfff4e0, 0.95);
 sun.position.set(25, 50, 15);
 scene.add(sun);
 
-// ===== البلوكات =====
+// ===== أنواع البلوكات =====
 const BLOCKS = {
   grass:  { name: "عشب",  color: 0x4CAF50 },
   dirt:   { name: "تراب", color: 0x795548 },
@@ -103,83 +350,131 @@ const BLOCKS = {
   glass:  { name: "زجاج", color: 0xB3E5FC, transparent: true, opacity: 0.45 },
   glow:   { name: "توهج", color: 0xFFF176, emissive: 0xFFEE58 }
 };
+
 const materials = {};
-for (const [t, c] of Object.entries(BLOCKS)) {
-  materials[t] = new THREE.MeshLambertMaterial({
-    color: c.color, transparent: !!c.transparent,
-    opacity: c.opacity !== undefined ? c.opacity : 1, emissive: c.emissive || 0x000000
+
+for (const [type, block] of Object.entries(BLOCKS)) {
+  materials[type] = new THREE.MeshLambertMaterial({
+    color: block.color,
+    transparent: !!block.transparent,
+    opacity: block.opacity ?? 1,
+    emissive: block.emissive || 0x000000
   });
 }
+
 const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
 const edgeGeometry = new THREE.EdgesGeometry(boxGeometry);
-const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 });
+const edgeMaterial = new THREE.LineBasicMaterial({
+  color: 0x000000,
+  transparent: true,
+  opacity: 0.22
+});
 
-// world = كل المكعبات (منطقيًا) • blockMap/blocks = المكعبات الظاهرة فقط (للأداء)
 const world = new Map();
 const blockMap = new Map();
 const blocks = [];
 const worldSize = 18;
-const saveKey = "mobile-minecraft-world-v3";
-const DIRS = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const saveKey = "mobile-minecraft-world-v4";
+const DIRS = [
+  [1, 0, 0], [-1, 0, 0],
+  [0, 1, 0], [0, -1, 0],
+  [0, 0, 1], [0, 0, -1]
+];
 
-const key = (x, y, z) => `${Math.round(x)}|${Math.round(y)}|${Math.round(z)}`;
+const key = (x, y, z) =>
+  `${Math.round(x)}|${Math.round(y)}|${Math.round(z)}`;
 
-function isExposed(b) {
-  if (b.type === "glass") return true;
+function isExposed(block) {
+  if (block.type === "glass") return true;
+
   for (const [dx, dy, dz] of DIRS) {
-    if (b.y === -3 && dy === -1) continue;
-    const n = world.get(key(b.x + dx, b.y + dy, b.z + dz));
-    if (!n || n.type === "glass") return true;
+    if (block.y === -3 && dy === -1) continue;
+
+    const neighbor = world.get(
+      key(block.x + dx, block.y + dy, block.z + dz)
+    );
+
+    if (!neighbor || neighbor.type === "glass") return true;
   }
+
   return false;
 }
 
 function refresh(x, y, z) {
   const id = key(x, y, z);
-  const b = world.get(id);
+  const block = world.get(id);
   const mesh = blockMap.get(id);
-  if (!b || !isExposed(b)) {
+
+  if (!block || !isExposed(block)) {
     if (mesh) {
       scene.remove(mesh);
       blockMap.delete(id);
-      blocks.splice(blocks.indexOf(mesh), 1);
+
+      const index = blocks.indexOf(mesh);
+      if (index !== -1) blocks.splice(index, 1);
     }
     return;
   }
+
   if (mesh) return;
-  const m = new THREE.Mesh(boxGeometry, materials[b.type]);
-  m.position.set(x, y, z);
-  m.userData.type = b.type;
-  m.add(new THREE.LineSegments(edgeGeometry, edgeMaterial));
-  scene.add(m);
-  blocks.push(m);
-  blockMap.set(id, m);
+
+  const newMesh = new THREE.Mesh(boxGeometry, materials[block.type]);
+  newMesh.position.set(x, y, z);
+  newMesh.userData.type = block.type;
+  newMesh.add(new THREE.LineSegments(edgeGeometry, edgeMaterial));
+
+  scene.add(newMesh);
+  blocks.push(newMesh);
+  blockMap.set(id, newMesh);
 }
 
 function refreshAround(x, y, z) {
   refresh(x, y, z);
-  for (const [dx, dy, dz] of DIRS) refresh(x + dx, y + dy, z + dz);
+  for (const [dx, dy, dz] of DIRS) {
+    refresh(x + dx, y + dy, z + dz);
+  }
 }
 
 function refreshAll() {
-  for (const b of world.values()) refresh(b.x, b.y, b.z);
+  for (const block of world.values()) {
+    refresh(block.x, block.y, block.z);
+  }
 }
 
 function addBlock(x, y, z, type, silent = false) {
-  x = Math.round(x); y = Math.round(y); z = Math.round(z);
+  x = Math.round(x);
+  y = Math.round(y);
+  z = Math.round(z);
+
   const id = key(x, y, z);
-  if (world.has(id)) return;
-  world.set(id, { x, y, z, type: BLOCKS[type] ? type : "grass" });
-  if (!silent) { refreshAround(x, y, z); updateStatus(); }
+  if (world.has(id)) return false;
+
+  world.set(id, {
+    x, y, z,
+    type: BLOCKS[type] ? type : "grass"
+  });
+
+  if (!silent) {
+    refreshAround(x, y, z);
+    updateStatus();
+  }
+
+  return true;
 }
 
 function removeBlock(mesh) {
-  if (!mesh) return;
-  const x = Math.round(mesh.position.x), y = Math.round(mesh.position.y), z = Math.round(mesh.position.z);
-  if (y <= -3) return;
+  if (!mesh) return false;
+
+  const x = Math.round(mesh.position.x);
+  const y = Math.round(mesh.position.y);
+  const z = Math.round(mesh.position.z);
+
+  if (y <= -3) return false;
+
   world.delete(key(x, y, z));
   refreshAround(x, y, z);
   updateStatus();
+  return true;
 }
 
 function updateStatus() {
@@ -187,42 +482,65 @@ function updateStatus() {
 }
 
 // ===== توليد العالم =====
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = a + 0x6D2B79F5 | 0;
-    let t = Math.imul(a ^ a >>> 15, 1 | a);
+function mulberry32(seed) {
+  return function() {
+    seed |= 0;
+    seed = seed + 0x6D2B79F5 | 0;
+
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
+
 const rand = mulberry32(1337);
-const surfaceHeight = (x, z) => Math.max(0, Math.floor(2.2 * Math.sin(Math.sqrt(x * x + z * z) / 5)));
+
+const surfaceHeight = (x, z) =>
+  Math.max(0, Math.floor(2.2 * Math.sin(Math.sqrt(x * x + z * z) / 5)));
 
 function addTree(x, y, z) {
-  for (let i = 1; i <= 3; i++) addBlock(x, y + i, z, "wood", true);
-  for (let dy = 3; dy <= 4; dy++)
-    for (let dx = -1; dx <= 1; dx++)
+  for (let i = 1; i <= 3; i++) {
+    addBlock(x, y + i, z, "wood", true);
+  }
+
+  for (let dy = 3; dy <= 4; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
       for (let dz = -1; dz <= 1; dz++) {
         if (dy === 4 && Math.abs(dx) + Math.abs(dz) > 1) continue;
         if (dx === 0 && dz === 0 && dy === 3) continue;
         addBlock(x + dx, y + dy, z + dz, "leaves", true);
       }
+    }
+  }
+
   addBlock(x, y + 5, z, "leaves", true);
 }
 
 function generateWorld() {
-  for (let x = -worldSize; x <= worldSize; x++)
+  for (let x = -worldSize; x <= worldSize; x++) {
     for (let z = -worldSize; z <= worldSize; z++) {
       const hill = surfaceHeight(x, z);
+
       addBlock(x, -3, z, "stone", true);
-      for (let y = -2; y <= hill; y++) addBlock(x, y, z, y === hill ? "grass" : "dirt", true);
+
+      for (let y = -2; y <= hill; y++) {
+        addBlock(x, y, z, y === hill ? "grass" : "dirt", true);
+      }
     }
-  let placed = 0, tries = 0;
+  }
+
+  let placed = 0;
+  let tries = 0;
+
   while (placed < 16 && tries < 300) {
     tries++;
+
     const x = Math.floor((rand() * 2 - 1) * (worldSize - 3));
     const z = Math.floor((rand() * 2 - 1) * (worldSize - 3));
+
     if (Math.hypot(x, z - 8) < 6) continue;
+
     addTree(x, surfaceHeight(x, z), z);
     placed++;
   }
@@ -230,117 +548,274 @@ function generateWorld() {
 
 // ===== اللاعب =====
 const player = {
-  position: new THREE.Vector3(0, 4.7, 8), velocity: new THREE.Vector3(),
-  yaw: Math.PI, pitch: -0.1, height: 1.7, radius: 0.35,
-  speed: 6, jumpForce: 8.2, gravity: 22, onGround: false, fly: false
+  position: new THREE.Vector3(0, 4.7, 8),
+  velocity: new THREE.Vector3(),
+  yaw: Math.PI,
+  pitch: -0.1,
+  height: 1.7,
+  radius: 0.35,
+  speed: 6,
+  jumpForce: 8.2,
+  gravity: 22,
+  onGround: false,
+  fly: false
 };
-const moveState = { forward: false, backward: false, left: false, right: false, up: false };
+
+const moveState = {
+  forward: false,
+  backward: false,
+  left: false,
+  right: false,
+  up: false
+};
+
 let selectedBlock = "grass";
 
-// ===== الإشعارات والصوت =====
+// ===== الرسائل =====
 let toastTimer = null;
-function toast(msg) {
-  const el = $("toast");
-  el.textContent = msg;
-  el.style.opacity = "1";
+
+function toast(message) {
+  const element = $("toast");
+  element.textContent = message;
+  element.style.opacity = "1";
+
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.style.opacity = "0"; }, 2000);
+  toastTimer = setTimeout(() => {
+    element.style.opacity = "0";
+  }, 2200);
 }
 
-let audioCtx = null, soundOn = true;
+// ===== الصوت والموسيقى =====
+let audioCtx = null;
+let soundOn = true;
+let musicOn = false;
+let musicTimer = null;
+let musicNoteIndex = 0;
+
 function ensureAudio() {
   if (!audioCtx) {
-    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (error) {
+      audioCtx = null;
+    }
   }
-  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
 }
-function beep(freq, dur, type, vol) {
+
+function beep(frequency, duration, type, volume) {
   if (!soundOn || !audioCtx) return;
-  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = type; osc.frequency.value = freq;
-  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  osc.start(); osc.stop(audioCtx.currentTime + dur);
+
+  const oscillator = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  oscillator.type = type;
+  oscillator.frequency.value = frequency;
+
+  gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(
+    0.0001,
+    audioCtx.currentTime + duration
+  );
+
+  oscillator.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  oscillator.start();
+  oscillator.stop(audioCtx.currentTime + duration);
 }
+
 const playPlace = () => beep(520, 0.07, "square", 0.05);
 const playBreak = () => beep(140, 0.13, "sawtooth", 0.06);
 const playJump = () => beep(300, 0.09, "sine", 0.04);
 const playClick = () => beep(700, 0.04, "square", 0.03);
 
-$("btn-sound").addEventListener("click", e => {
+// لحن بسيط مولّد برمجياً، ولا يحتاج إلى ملف موسيقى خارجي.
+const melody = [
+  392, 523, 587, 523, 440, 392, 330, 392,
+  440, 523, 659, 587, 523, 440, 392, 330
+];
+
+function playMusicNote() {
+  if (!musicOn || !audioCtx) return;
+
+  const frequency = melody[musicNoteIndex % melody.length];
+  musicNoteIndex++;
+
+  const start = audioCtx.currentTime;
+  const oscillator = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(frequency, start);
+
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(0.035, start + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.65);
+
+  oscillator.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  oscillator.start(start);
+  oscillator.stop(start + 0.7);
+
+  musicTimer = setTimeout(playMusicNote, 480);
+}
+
+function toggleMusic() {
+  ensureAudio();
+
+  musicOn = !musicOn;
+  $("btn-music").textContent = musicOn ? "🎵" : "🔇";
+
+  if (musicOn) {
+    playMusicNote();
+    toast("🎵 تم تشغيل الموسيقى");
+  } else {
+    clearTimeout(musicTimer);
+    toast("🔇 تم إيقاف الموسيقى");
+  }
+}
+
+$("btn-sound").addEventListener("click", event => {
   soundOn = !soundOn;
-  e.currentTarget.textContent = soundOn ? "🔊" : "🔇";
-  if (soundOn) { ensureAudio(); playClick(); }
+  event.currentTarget.textContent = soundOn ? "🔊" : "🔇";
+
+  if (soundOn) {
+    ensureAudio();
+    playClick();
+  }
 });
 
-// ===== شريط البلوكات (النقر فقط حتى يعمل التمرير الأفقي على الجوال) =====
+$("btn-music").addEventListener("click", toggleMusic);
+
+// ===== شريط اختيار البلوكات =====
 const slotElements = [];
 let currentSlot = 0;
 
-function selectSlotSilent(i) {
-  slotElements.forEach(s => s.classList.remove("active"));
-  slotElements[i].classList.add("active");
-  currentSlot = i;
-  selectedBlock = slotElements[i].dataset.type;
-}
-function selectSlot(i) {
-  if (i < 0 || i >= slotElements.length) return;
-  selectSlotSilent(i);
-  playClick();
-}
-function selectSlotByType(type) {
-  const i = slotElements.findIndex(s => s.dataset.type === type);
-  if (i !== -1) selectSlotSilent(i);
+function selectSlotSilent(index) {
+  if (!slotElements[index]) return;
+
+  slotElements.forEach(slot => slot.classList.remove("active"));
+  slotElements[index].classList.add("active");
+
+  currentSlot = index;
+  selectedBlock = slotElements[index].dataset.type;
 }
 
-Object.entries(BLOCKS).forEach(([type, c], i) => {
+function selectSlot(index) {
+  if (index < 0 || index >= slotElements.length) return;
+  selectSlotSilent(index);
+  playClick();
+}
+
+function selectSlotByType(type) {
+  const index = slotElements.findIndex(slot => slot.dataset.type === type);
+  if (index !== -1) selectSlotSilent(index);
+}
+
+Object.entries(BLOCKS).forEach(([type, block], index) => {
   const slot = document.createElement("div");
-  slot.className = "block-slot" + (i === 0 ? " active" : "");
+
+  slot.className = "block-slot" + (index === 0 ? " active" : "");
   slot.dataset.type = type;
-  slot.style.background = "#" + c.color.toString(16).padStart(6, "0");
-  slot.textContent = c.name;
-  slot.addEventListener("click", () => { ensureAudio(); selectSlot(i); });
+  slot.style.background = "#" + block.color.toString(16).padStart(6, "0");
+  slot.textContent = block.name;
+
+  slot.addEventListener("click", () => {
+    ensureAudio();
+    selectSlot(index);
+  });
+
   $("hotbar").appendChild(slot);
   slotElements.push(slot);
 });
 
-// ===== الحفظ والاستعادة =====
-let resetting = false, dirty = false;
+// ===== حفظ واستعادة العالم =====
+let resetting = false;
+let dirty = false;
 
 function saveWorld() {
   if (resetting) return false;
+
   const data = {
-    v: 3, selected: selectedBlock,
-    player: { x: player.position.x, y: player.position.y, z: player.position.z, yaw: player.yaw, pitch: player.pitch, fly: player.fly },
+    v: 4,
+    selected: selectedBlock,
+    player: {
+      x: player.position.x,
+      y: player.position.y,
+      z: player.position.z,
+      yaw: player.yaw,
+      pitch: player.pitch,
+      fly: player.fly
+    },
     blocks: Array.from(world.values())
   };
+
   try {
     localStorage.setItem(saveKey, JSON.stringify(data));
     return true;
-  } catch (e) {
-    toast("⚠️ تعذّر الحفظ");
+  } catch (error) {
+    toast("⚠️ تعذّر حفظ العالم");
     return false;
   }
 }
 
 function loadWorld() {
   let data = null;
-  try { data = JSON.parse(localStorage.getItem(saveKey)); } catch (e) {}
-  const list = Array.isArray(data) ? data : data && data.blocks;
-  if (Array.isArray(list) && list.length) {
-    list.forEach(b => addBlock(b.x, b.y, b.z, b.type, true));
-    const p = data.player;
-    if (p) {
-      player.position.set(p.x ?? 0, p.y ?? 6, p.z ?? 8);
-      player.yaw = p.yaw ?? Math.PI;
-      player.pitch = p.pitch ?? -0.1;
-      if (p.fly) { player.fly = true; $("btn-fly").classList.add("active"); }
+
+  try {
+    data = JSON.parse(localStorage.getItem(saveKey));
+  } catch (error) {
+    data = null;
+  }
+
+  const savedBlocks = Array.isArray(data)
+    ? data
+    : data && Array.isArray(data.blocks)
+      ? data.blocks
+      : null;
+
+  if (savedBlocks && savedBlocks.length) {
+    for (const block of savedBlocks) {
+      if (
+        block &&
+        Number.isFinite(block.x) &&
+        Number.isFinite(block.y) &&
+        Number.isFinite(block.z)
+      ) {
+        addBlock(block.x, block.y, block.z, block.type, true);
+      }
     }
+
+    const savedPlayer = data.player;
+
+    if (savedPlayer) {
+      const x = Number(savedPlayer.x);
+      const y = Number(savedPlayer.y);
+      const z = Number(savedPlayer.z);
+
+      if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)) {
+        player.position.set(x, y, z);
+      }
+
+      if (Number.isFinite(savedPlayer.yaw)) player.yaw = savedPlayer.yaw;
+      if (Number.isFinite(savedPlayer.pitch)) player.pitch = savedPlayer.pitch;
+
+      if (savedPlayer.fly) {
+        player.fly = true;
+        $("btn-fly").classList.add("active");
+      }
+    }
+
     if (data.selected) selectSlotByType(data.selected);
   } else {
     generateWorld();
   }
+
   refreshAll();
   updateStatus();
 }
@@ -350,133 +825,207 @@ function toggleFly() {
   player.fly = !player.fly;
   player.velocity.set(0, 0, 0);
   $("btn-fly").classList.toggle("active", player.fly);
+  dirty = true;
+
   toast(player.fly ? "🕊️ وضع الطيران مفعّل" : "🚶 وضع المشي مفعّل");
   playClick();
 }
+
 function tryJump() {
   if (player.fly || !player.onGround) return;
+
   player.velocity.y = player.jumpForce;
   player.onGround = false;
   playJump();
 }
-const clampPitch = () => { player.pitch = Math.max(-Math.PI / 2 + 0.08, Math.min(Math.PI / 2 - 0.08, player.pitch)); };
 
-// ===== اللمس =====
+function clampPitch() {
+  player.pitch = Math.max(
+    -Math.PI / 2 + 0.08,
+    Math.min(Math.PI / 2 - 0.08, player.pitch)
+  );
+}
+
+// ===== التحكم باللمس =====
 const lookZone = $("look-zone");
-let lookTouchId = null, lastX = 0, lastY = 0;
+let lookTouchId = null;
+let lastX = 0;
+let lastY = 0;
 
-lookZone.addEventListener("touchstart", e => {
+lookZone.addEventListener("touchstart", event => {
   ensureAudio();
-  for (const t of e.changedTouches) {
+
+  for (const touch of event.changedTouches) {
     if (lookTouchId === null) {
-      lookTouchId = t.identifier; lastX = t.clientX; lastY = t.clientY;
+      lookTouchId = touch.identifier;
+      lastX = touch.clientX;
+      lastY = touch.clientY;
       $("hint").style.opacity = "0";
     }
   }
 }, { passive: false });
 
-lookZone.addEventListener("touchmove", e => {
-  e.preventDefault();
-  for (const t of e.changedTouches) {
-    if (t.identifier !== lookTouchId) continue;
-    player.yaw -= (t.clientX - lastX) * 0.0055;
-    player.pitch -= (t.clientY - lastY) * 0.0045;
-    lastX = t.clientX; lastY = t.clientY;
+lookZone.addEventListener("touchmove", event => {
+  event.preventDefault();
+
+  for (const touch of event.changedTouches) {
+    if (touch.identifier !== lookTouchId) continue;
+
+    player.yaw -= (touch.clientX - lastX) * 0.0055;
+    player.pitch -= (touch.clientY - lastY) * 0.0045;
+
+    lastX = touch.clientX;
+    lastY = touch.clientY;
     clampPitch();
   }
 }, { passive: false });
 
-const endLook = e => { for (const t of e.changedTouches) if (t.identifier === lookTouchId) lookTouchId = null; };
+function endLook(event) {
+  for (const touch of event.changedTouches) {
+    if (touch.identifier === lookTouchId) lookTouchId = null;
+  }
+}
+
 lookZone.addEventListener("touchend", endLook);
 lookZone.addEventListener("touchcancel", endLook);
 
-function bindHold(id, prop) {
-  const btn = $(id);
-  const on = e => { e.preventDefault(); ensureAudio(); moveState[prop] = true; btn.classList.add("active"); };
-  const off = e => { e.preventDefault(); moveState[prop] = false; btn.classList.remove("active"); };
-  btn.addEventListener("touchstart", on, { passive: false });
-  btn.addEventListener("touchend", off, { passive: false });
-  btn.addEventListener("touchcancel", off, { passive: false });
+function bindHold(id, property) {
+  const button = $(id);
+
+  const on = event => {
+    event.preventDefault();
+    ensureAudio();
+    moveState[property] = true;
+    button.classList.add("active");
+  };
+
+  const off = event => {
+    event.preventDefault();
+    moveState[property] = false;
+    button.classList.remove("active");
+  };
+
+  button.addEventListener("touchstart", on, { passive: false });
+  button.addEventListener("touchend", off, { passive: false });
+  button.addEventListener("touchcancel", off, { passive: false });
 }
+
 bindHold("btn-up", "forward");
 bindHold("btn-down", "backward");
 bindHold("btn-left", "left");
 bindHold("btn-right", "right");
 
-// القفز: ضغطة مزدوجة = تبديل الطيران • أثناء الطيران الضغط المستمر = صعود
 const jumpBtn = $("btn-jump");
 let lastJumpTap = 0;
-jumpBtn.addEventListener("touchstart", e => {
-  e.preventDefault(); ensureAudio();
+
+jumpBtn.addEventListener("touchstart", event => {
+  event.preventDefault();
+  ensureAudio();
+
   jumpBtn.classList.add("active");
   moveState.up = true;
+
   const now = performance.now();
-  if (now - lastJumpTap < 320) toggleFly(); else tryJump();
+
+  if (now - lastJumpTap < 320) {
+    toggleFly();
+  } else {
+    tryJump();
+  }
+
   lastJumpTap = now;
 }, { passive: false });
-const jumpEnd = e => { e.preventDefault(); moveState.up = false; jumpBtn.classList.remove("active"); };
+
+function jumpEnd(event) {
+  event.preventDefault();
+  moveState.up = false;
+  jumpBtn.classList.remove("active");
+}
+
 jumpBtn.addEventListener("touchend", jumpEnd, { passive: false });
 jumpBtn.addEventListener("touchcancel", jumpEnd, { passive: false });
 
-$("btn-fly").addEventListener("click", () => { ensureAudio(); toggleFly(); });
+$("btn-fly").addEventListener("click", () => {
+  ensureAudio();
+  toggleFly();
+});
 
-// ===== الماوس والكيبورد =====
+// ===== لوحة المفاتيح والماوس =====
 const keys = Object.create(null);
 const isFinePointer = matchMedia("(pointer: fine)").matches;
 
-addEventListener("keydown", e => {
-  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+addEventListener("keydown", event => {
+  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) {
+    event.preventDefault();
+  }
+
   ensureAudio();
-  keys[e.code] = true;
-  if (e.repeat) return;
-  if (e.code === "Space") tryJump();
-  if (e.code === "KeyF") toggleFly();
-  if (e.code.startsWith("Digit")) selectSlot(parseInt(e.code.slice(5), 10) - 1);
+  keys[event.code] = true;
+
+  if (event.repeat) return;
+
+  if (event.code === "Space") tryJump();
+  if (event.code === "KeyF") toggleFly();
+
+  if (event.code.startsWith("Digit")) {
+    selectSlot(parseInt(event.code.slice(5), 10) - 1);
+  }
 });
-addEventListener("keyup", e => { keys[e.code] = false; });
-addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+
+addEventListener("keyup", event => {
+  keys[event.code] = false;
+});
+
+addEventListener("blur", () => {
+  for (const keyName in keys) keys[keyName] = false;
+});
 
 function input(name) {
   if (moveState[name]) return true;
-  if (name === "forward") return keys.KeyW || keys.ArrowUp;
-  if (name === "backward") return keys.KeyS || keys.ArrowDown;
-  if (name === "left") return keys.KeyA || keys.ArrowLeft;
-  if (name === "right") return keys.KeyD || keys.ArrowRight;
+
+  if (name === "forward") return !!(keys.KeyW || keys.ArrowUp);
+  if (name === "backward") return !!(keys.KeyS || keys.ArrowDown);
+  if (name === "left") return !!(keys.KeyA || keys.ArrowLeft);
+  if (name === "right") return !!(keys.KeyD || keys.ArrowRight);
+
   return false;
 }
 
-// (إصلاح) طبقة النظر تغطي اللعبة، فالنقر يجب أن يُلتقط منها لا من الـ canvas
 lookZone.addEventListener("click", () => {
   ensureAudio();
-  if (isFinePointer && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock();
+
+  if (isFinePointer && document.pointerLockElement !== renderer.domElement) {
+    renderer.domElement.requestPointerLock?.();
+  }
 });
+
 document.addEventListener("pointerlockchange", () => {
-  if (isFinePointer) toast(document.pointerLockElement === renderer.domElement
-    ? "🖱️ الأيسر: تكسير • الأيمن: بناء • ESC للخروج" : "اضغط على شاشة اللعب لتفعيل الماوس");
+  if (!isFinePointer) return;
+
+  toast(
+    document.pointerLockElement === renderer.domElement
+      ? "🖱️ الأيسر: تكسير • الأيمن: بناء • ESC للخروج"
+      : "اضغط على شاشة اللعب لتفعيل الماوس"
+  );
 });
-document.addEventListener("mousemove", e => {
+
+document.addEventListener("mousemove", event => {
   if (document.pointerLockElement !== renderer.domElement) return;
-  player.yaw -= e.movementX * 0.0022;
-  player.pitch -= e.movementY * 0.0022;
+
+  player.yaw -= event.movementX * 0.0022;
+  player.pitch -= event.movementY * 0.0022;
   clampPitch();
 });
-document.addEventListener("mousedown", e => {
-  if (document.pointerLockElement !== renderer.domElement) return;
-  if (e.button === 0) doBreak(); else if (e.button === 2) doPlace();
-});
-addEventListener("contextmenu", e => e.preventDefault());
-addEventListener("wheel", e => {
-  if (document.pointerLockElement !== renderer.domElement) return;
-  selectSlot((currentSlot + (e.deltaY > 0 ? 1 : -1) + slotElements.length) % slotElements.length);
-}, { passive: true });
 
 // ===== البناء والتكسير =====
 const raycaster = new THREE.Raycaster();
 raycaster.far = 8;
+
 const highlight = new THREE.LineSegments(
   new THREE.EdgesGeometry(new THREE.BoxGeometry(1.02, 1.02, 1.02)),
   new THREE.LineBasicMaterial({ color: 0xffffff })
 );
+
 highlight.visible = false;
 scene.add(highlight);
 
@@ -488,46 +1037,99 @@ function getTarget() {
 
 function canPlaceAt(x, y, z) {
   if (world.has(key(x, y, z))) return false;
-  const feet = player.position.y - player.height, head = player.position.y;
-  const inside = Math.abs(x - player.position.x) < 0.8 && Math.abs(z - player.position.z) < 0.8 &&
-                 y > feet - 0.5 && y < head + 0.5;
+
+  const feet = player.position.y - player.height;
+  const head = player.position.y;
+
+  const inside =
+    Math.abs(x - player.position.x) < 0.8 &&
+    Math.abs(z - player.position.z) < 0.8 &&
+    y > feet - 0.5 &&
+    y < head + 0.5;
+
   return !inside;
 }
 
 function doBreak() {
-  const t = getTarget();
-  if (!t) return;
-  removeBlock(t.object);
-  playBreak();
-  dirty = true;
+  const target = getTarget();
+  if (!target) return;
+
+  if (removeBlock(target.object)) {
+    playBreak();
+    dirty = true;
+  }
 }
 
 function doPlace() {
-  const t = getTarget();
-  if (!t) return;
-  const n = t.face.normal, p = t.object.position;
-  const x = p.x + n.x, y = p.y + n.y, z = p.z + n.z;
+  const target = getTarget();
+  if (!target) return;
+
+  const normal = target.face.normal;
+  const position = target.object.position;
+
+  const x = position.x + normal.x;
+  const y = position.y + normal.y;
+  const z = position.z + normal.z;
+
   if (!canPlaceAt(x, y, z)) return;
-  addBlock(x, y, z, selectedBlock);
-  playPlace();
-  dirty = true;
+
+  if (addBlock(x, y, z, selectedBlock)) {
+    playPlace();
+    dirty = true;
+  }
 }
 
-[["btn-break", doBreak], ["btn-place", doPlace]].forEach(([id, fn]) => {
-  const btn = $(id);
-  btn.addEventListener("touchstart", e => { e.preventDefault(); ensureAudio(); btn.classList.add("active"); fn(); }, { passive: false });
-  const off = e => { e.preventDefault(); btn.classList.remove("active"); };
-  btn.addEventListener("touchend", off, { passive: false });
-  btn.addEventListener("touchcancel", off, { passive: false });
+document.addEventListener("mousedown", event => {
+  if (document.pointerLockElement !== renderer.domElement) return;
+
+  if (event.button === 0) doBreak();
+  else if (event.button === 2) doPlace();
 });
 
-// ===== عالم جديد (تأكيد بضغطتين: confirm() لا يعمل في الصفحات المنشورة) =====
+addEventListener("contextmenu", event => event.preventDefault());
+
+addEventListener("wheel", event => {
+  if (document.pointerLockElement !== renderer.domElement) return;
+
+  const direction = event.deltaY > 0 ? 1 : -1;
+  selectSlot((currentSlot + direction + slotElements.length) % slotElements.length);
+}, { passive: true });
+
+for (const [id, action] of [
+  ["btn-break", doBreak],
+  ["btn-place", doPlace]
+]) {
+  const button = $(id);
+
+  button.addEventListener("touchstart", event => {
+    event.preventDefault();
+    ensureAudio();
+    button.classList.add("active");
+    action();
+  }, { passive: false });
+
+  const off = event => {
+    event.preventDefault();
+    button.classList.remove("active");
+  };
+
+  button.addEventListener("touchend", off, { passive: false });
+  button.addEventListener("touchcancel", off, { passive: false });
+}
+
+// ===== إعادة العالم =====
 let lastResetTap = -1e9;
+
 $("btn-reset").addEventListener("click", () => {
   const now = performance.now();
+
   if (now - lastResetTap < 3000) {
-    resetting = true; // (إصلاح) يمنع beforeunload من إعادة حفظ العالم القديم
-    try { localStorage.removeItem(saveKey); } catch (e) {}
+    resetting = true;
+
+    try {
+      localStorage.removeItem(saveKey);
+    } catch (error) {}
+
     location.reload();
   } else {
     lastResetTap = now;
@@ -539,82 +1141,136 @@ $("btn-reset").addEventListener("click", () => {
 const isSolid = (x, y, z) => world.has(key(x, y, z));
 
 function collides(x, y, z) {
-  const h = player.radius;
-  for (const dx of [-h, h])
-    for (const dz of [-h, h])
-      for (const dy of [0.2, 0.9, 1.6])
+  const radius = player.radius;
+
+  for (const dx of [-radius, radius]) {
+    for (const dz of [-radius, radius]) {
+      for (const dy of [0.2, 0.9, 1.6]) {
         if (isSolid(x + dx, y - dy, z + dz)) return true;
+      }
+    }
+  }
+
   return false;
 }
 
-// ===== التشغيل =====
+// ===== تشغيل اللعبة =====
 loadWorld();
-addEventListener("beforeunload", saveWorld);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveWorld(); });
 
-const Y_AXIS = new THREE.Vector3(0, 1, 0), X_AXIS = new THREE.Vector3(1, 0, 0);
-let prevTime = performance.now(), saveTimer = 0;
+addEventListener("beforeunload", saveWorld);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") saveWorld();
+});
+
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+
+let previousTime = performance.now();
+let saveTimer = 0;
 
 function animate() {
   requestAnimationFrame(animate);
+
   const now = performance.now();
-  const dt = Math.min((now - prevTime) / 1000, 0.05);
-  prevTime = now;
+  const dt = Math.min((now - previousTime) / 1000, 0.05);
+  previousTime = now;
 
-  camera.quaternion.setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, "YXZ"));
+  const startX = player.position.x;
+  const startY = player.position.y;
+  const startZ = player.position.z;
 
-  // أثناء الطيران يتبع الاتجاه الأمامي زاوية النظر (يتيح الصعود والهبوط على الجوال)
+  camera.quaternion.setFromEuler(
+    new THREE.Euler(player.pitch, player.yaw, 0, "YXZ")
+  );
+
   const forward = new THREE.Vector3(0, 0, -1);
-  if (player.fly) forward.applyAxisAngle(X_AXIS, player.pitch);
-  forward.applyAxisAngle(Y_AXIS, player.yaw);
-  const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(Y_AXIS, player.yaw);
 
-  const move = new THREE.Vector3();
-  if (input("forward")) move.add(forward);
-  if (input("backward")) move.sub(forward);
-  if (input("right")) move.add(right);
-  if (input("left")) move.sub(right);
   if (player.fly) {
-    if (keys.Space || moveState.up) move.y += 1;
-    if (keys.ShiftLeft || keys.ControlLeft) move.y -= 1;
+    forward.applyAxisAngle(X_AXIS, player.pitch);
   }
-  if (move.lengthSq() > 0) move.normalize();
+
+  forward.applyAxisAngle(Y_AXIS, player.yaw);
+
+  const right = new THREE.Vector3(1, 0, 0)
+    .applyAxisAngle(Y_AXIS, player.yaw);
+
+  const movement = new THREE.Vector3();
+
+  if (input("forward")) movement.add(forward);
+  if (input("backward")) movement.sub(forward);
+  if (input("right")) movement.add(right);
+  if (input("left")) movement.sub(right);
+
+  if (player.fly) {
+    if (keys.Space || moveState.up) movement.y += 1;
+    if (keys.ShiftLeft || keys.ControlLeft) movement.y -= 1;
+  }
+
+  if (movement.lengthSq() > 0) movement.normalize();
 
   const sprint = keys.ShiftLeft && !player.fly;
-  const speed = player.speed * (sprint ? 1.55 : 1) * (player.fly ? 1.4 : 1);
-  const nx = player.position.x + move.x * speed * dt;
-  const nz = player.position.z + move.z * speed * dt;
-  if (!collides(nx, player.position.y, player.position.z)) player.position.x = nx;
-  if (!collides(player.position.x, player.position.y, nz)) player.position.z = nz;
+  const speed =
+    player.speed *
+    (sprint ? 1.55 : 1) *
+    (player.fly ? 1.4 : 1);
+
+  const nextX = player.position.x + movement.x * speed * dt;
+  const nextZ = player.position.z + movement.z * speed * dt;
+
+  if (!collides(nextX, player.position.y, player.position.z)) {
+    player.position.x = nextX;
+  }
+
+  if (!collides(player.position.x, player.position.y, nextZ)) {
+    player.position.z = nextZ;
+  }
 
   if (player.fly) {
-    player.position.y += move.y * speed * dt;
+    player.position.y += movement.y * speed * dt;
     player.velocity.y = 0;
     player.onGround = false;
   } else {
-    const prevFeet = player.position.y - player.height;
-    player.velocity.y = Math.max(player.velocity.y - player.gravity * dt, -30);
+    const previousFeet = player.position.y - player.height;
+
+    player.velocity.y = Math.max(
+      player.velocity.y - player.gravity * dt,
+      -30
+    );
+
     player.position.y += player.velocity.y * dt;
+
     const feet = player.position.y - player.height;
-    const px = player.position.x, pz = player.position.z;
+    const px = player.position.x;
+    const pz = player.position.z;
 
     if (player.velocity.y > 0) {
       player.onGround = false;
-      if (isSolid(px, player.position.y + 0.1, pz)) { // ارتطام الرأس بالسقف
+
+      if (isSolid(px, player.position.y + 0.1, pz)) {
         player.position.y = Math.round(player.position.y + 0.1) - 0.6;
         player.velocity.y = 0;
       }
     } else {
-      // (إصلاح) الهبوط على سطح المكعب الفعلي (y + 0.5) بدل الطفو نصف مكعب فوقه
       let landed = false;
-      for (let y = Math.round(prevFeet) + 1; y >= Math.round(feet) - 1; y--) {
-        if (isSolid(px, y, pz) && prevFeet >= y + 0.45 && feet <= y + 0.5) {
+
+      for (
+        let y = Math.round(previousFeet) + 1;
+        y >= Math.round(feet) - 1;
+        y--
+      ) {
+        if (
+          isSolid(px, y, pz) &&
+          previousFeet >= y + 0.45 &&
+          feet <= y + 0.5
+        ) {
           player.position.y = y + 0.5 + player.height;
           player.velocity.y = 0;
           landed = true;
           break;
         }
       }
+
       player.onGround = landed;
     }
   }
@@ -622,21 +1278,42 @@ function animate() {
   if (player.position.y < -20) {
     player.position.set(0, 6, 8);
     player.velocity.set(0, 0, 0);
+    dirty = true;
     toast("↩️ تمت إعادتك إلى نقطة البداية");
   }
+
+  // احفظ التغييرات التي تحدث عند تحرك اللاعب.
+  if (
+    Math.abs(player.position.x - startX) > 0.02 ||
+    Math.abs(player.position.y - startY) > 0.02 ||
+    Math.abs(player.position.z - startZ) > 0.02
+  ) {
+    dirty = true;
+  }
+
   camera.position.copy(player.position);
 
-  const t = getTarget();
-  highlight.visible = !!t;
-  if (t) highlight.position.copy(t.object.position);
+  const target = getTarget();
+  highlight.visible = !!target;
+
+  if (target) {
+    highlight.position.copy(target.object.position);
+  }
 
   saveTimer += dt;
+
   if (saveTimer > 5) {
     saveTimer = 0;
-    if (dirty) { dirty = false; saveWorld(); } // (إصلاح) لا حفظ إلا عند التغيير
+
+    // لا تمسح علامة التغيير إذا فشل الحفظ.
+    if (dirty && saveWorld()) {
+      dirty = false;
+    }
   }
+
   renderer.render(scene, camera);
 }
+
 animate();
 
 addEventListener("resize", () => {
