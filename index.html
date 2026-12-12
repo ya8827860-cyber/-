@@ -43,7 +43,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87CEEB;fon
 #btn-fly.active{background:rgba(130,177,255,.85);color:#062a63}
 /* نافذة تسجيل الدخول */
 #login-modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:20;pointer-events:auto}
-#login-modal .card{position:relative;width:min(330px,92vw);max-height:92vh;overflow-y:auto;touch-action:pan-y;padding:24px 18px 18px;border-radius:18px;background:#fff;color:#111;display:flex;flex-direction:column;gap:9px;text-align:center}
+#login-modal .card{position:relative;width:min(340px,92vw);max-height:92vh;overflow-y:auto;touch-action:pan-y;padding:24px 18px 18px;border-radius:18px;background:#fff;color:#111;display:flex;flex-direction:column;gap:9px;text-align:center}
 #login-modal button,#login-modal input{font:inherit;font-size:15px;padding:10px;border-radius:10px;border:1px solid #ccc;background:#f5f5f5;color:#111}
 #login-modal button{cursor:pointer;font-weight:700}
 #login-modal input{background:#fff;user-select:text;-webkit-user-select:text}
@@ -51,6 +51,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87CEEB;fon
 #login-modal .or{font-size:12px;color:#666;margin-top:4px}
 #login-modal .row{display:flex;gap:8px}
 #login-modal .row>*{flex:1;min-width:0}
+#login-modal .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#login-modal #login-yahoo{grid-column:1/-1}
 #login-modal button.link{background:none;border:none;color:#1a73e8;font-size:13px;padding:2px}
 #login-code-row{display:none}
 </style>
@@ -104,10 +106,15 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87CEEB;fon
       <div class="close" id="login-close">✕</div>
       <b id="login-title">سجّل دخولك لحفظ تقدمك</b>
 
-      <button id="login-google">المتابعة بـ Google</button>
-      <button id="login-apple">المتابعة بـ Apple</button>
-      <button id="login-ms">المتابعة بـ Microsoft</button>
-      <button id="login-gh">المتابعة بـ GitHub</button>
+      <div class="grid">
+        <button id="login-google">Google</button>
+        <button id="login-apple">Apple</button>
+        <button id="login-ms">Microsoft</button>
+        <button id="login-gh">GitHub</button>
+        <button id="login-fb">Facebook</button>
+        <button id="login-tw">X (Twitter)</button>
+        <button id="login-yahoo">Yahoo</button>
+      </div>
 
       <div class="or">أو بالبريد الإلكتروني</div>
       <input id="login-email" type="email" dir="ltr" placeholder="name@example.com" autocomplete="email">
@@ -300,7 +307,7 @@ function toast(msg) {
   el.textContent = msg;
   el.style.opacity = "1";
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.style.opacity = "0"; }, 2600);
+  toastTimer = setTimeout(() => { el.style.opacity = "0"; }, 3500);
 }
 let audioCtx = null, soundOn = true;
 function ensureAudio() {
@@ -370,7 +377,9 @@ try {
   firebase.initializeApp(firebaseConfig);
   auth = firebase.auth();
   db = firebase.firestore();
-} catch (e) {}
+} catch (e) {
+  setTimeout(() => toast("⚠️ Firebase: " + (e.code || e.message)), 500);
+}
 
 // ===== الحفظ والاستعادة =====
 let resetting = false, dirty = false;
@@ -381,7 +390,7 @@ function cloudSave(data) {
   db.collection("users").doc(user.uid).set({
     world: JSON.stringify(compact),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-  }).catch(() => toast("⚠️ تعذّر الحفظ السحابي"));
+  }).catch(e => toast("⚠️ الحفظ السحابي: " + (e.code || e.message)));
 }
 
 function saveWorld() {
@@ -626,9 +635,12 @@ const AUTH_ERRORS = {
   "auth/too-many-requests": "محاولات كثيرة، حاول لاحقًا",
   "auth/invalid-verification-code": "الرمز غير صحيح",
   "auth/invalid-phone-number": "رقم الجوال غير صالح",
-  "auth/network-request-failed": "مشكلة في الاتصال بالإنترنت"
+  "auth/network-request-failed": "مشكلة في الاتصال بالإنترنت",
+  "auth/api-key-not-valid.-please-pass-a-valid-api-key.": "مفتاح API غير صحيح، راجع firebaseConfig",
+  "auth/invalid-api-key": "مفتاح API غير صحيح، راجع firebaseConfig"
 };
-const errMsg = e => "⚠️ " + (AUTH_ERRORS[e && e.code] || "حدث خطأ، حاول مرة أخرى");
+// أي خطأ غير معروف يظهر برمزه الحقيقي حتى يسهل تشخيصه
+const errMsg = e => "⚠️ " + (AUTH_ERRORS[e && e.code] || ("خطأ: " + ((e && (e.code || e.message)) || "غير معروف")));
 
 function updateLoginBtn() {
   $("btn-login").textContent = !user ? "👤" : user.isAnonymous ? "👥" : "✅";
@@ -642,21 +654,25 @@ function openModal() {
   modal.style.display = "flex";
 }
 
-if (auth) auth.onAuthStateChanged(async u => {
-  user = u;
-  updateLoginBtn();
-  if (!u) return;
-  try {
-    const snap = await db.collection("users").doc(u.uid).get();
-    if (snap.exists && applyData(JSON.parse(snap.data().world))) {
-      dirty = false;
-      toast("☁️ تم تحميل تقدمك");
-    } else {
-      saveWorld();
-      toast("☁️ تم إنشاء حفظ سحابي لك");
-    }
-  } catch (e) { toast("⚠️ تعذّر تحميل التقدم"); }
-});
+if (auth) {
+  auth.onAuthStateChanged(async u => {
+    user = u;
+    updateLoginBtn();
+    if (!u) return;
+    try {
+      const snap = await db.collection("users").doc(u.uid).get();
+      if (snap.exists && applyData(JSON.parse(snap.data().world))) {
+        dirty = false;
+        toast("☁️ تم تحميل تقدمك");
+      } else {
+        saveWorld();
+        toast("☁️ تم إنشاء حفظ سحابي لك");
+      }
+    } catch (e) { toast("⚠️ تحميل التقدم: " + (e.code || e.message)); }
+  });
+  // نتيجة الدخول عبر إعادة التوجيه (عند حظر النافذة المنبثقة)
+  auth.getRedirectResult().catch(e => toast(errMsg(e)));
+}
 
 $("btn-login").addEventListener("click", async () => {
   if (!auth) return toast("⚠️ أضف إعدادات Firebase أولًا");
@@ -682,30 +698,58 @@ async function doAuth(link, signIn) {
   } catch (e) { toast(errMsg(e)); }
 }
 
-const popupLogin = p => doAuth(() => user.linkWithPopup(p), () => auth.signInWithPopup(p));
+function popupLogin(p) {
+  return doAuth(
+    () => user.linkWithPopup(p),
+    async () => {
+      try { await auth.signInWithPopup(p); }
+      catch (e) {
+        // الجوال/المتصفحات المدمجة: ننتقل للدخول بالصفحة الكاملة بدل الفشل
+        if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
+          await auth.signInWithRedirect(p);
+          return;
+        }
+        throw e;
+      }
+    }
+  );
+}
 
-$("login-google").onclick = () => popupLogin(new firebase.auth.GoogleAuthProvider());
-$("login-gh").onclick = () => popupLogin(new firebase.auth.GithubAuthProvider());
-$("login-ms").onclick = () => {
-  const p = new firebase.auth.OAuthProvider("microsoft.com");
-  p.setCustomParameters({ prompt: "select_account" });
-  popupLogin(p);
+const providers = {
+  "login-google": () => new firebase.auth.GoogleAuthProvider(),
+  "login-fb": () => new firebase.auth.FacebookAuthProvider(),
+  "login-tw": () => new firebase.auth.TwitterAuthProvider(),
+  "login-gh": () => new firebase.auth.GithubAuthProvider(),
+  "login-yahoo": () => new firebase.auth.OAuthProvider("yahoo.com"),
+  "login-ms": () => {
+    const p = new firebase.auth.OAuthProvider("microsoft.com");
+    p.setCustomParameters({ prompt: "select_account" });
+    return p;
+  },
+  "login-apple": () => {
+    const p = new firebase.auth.OAuthProvider("apple.com");
+    p.addScope("email"); p.addScope("name");
+    return p;
+  }
 };
-$("login-apple").onclick = () => {
-  const p = new firebase.auth.OAuthProvider("apple.com");
-  p.addScope("email"); p.addScope("name");
-  popupLogin(p);
-};
+for (const [id, make] of Object.entries(providers)) {
+  $(id).onclick = () => {
+    if (!auth) return toast("⚠️ أضف إعدادات Firebase أولًا");
+    popupLogin(make());
+  };
+}
 
 // البريد وكلمة المرور
 const emailVal = () => $("login-email").value.trim();
 const passVal = () => $("login-pass").value;
 
 $("email-login").onclick = async () => {
+  if (!auth) return toast("⚠️ أضف إعدادات Firebase أولًا");
   try { await auth.signInWithEmailAndPassword(emailVal(), passVal()); modal.style.display = "none"; }
   catch (e) { toast(errMsg(e)); }
 };
 $("email-signup").onclick = () => {
+  if (!auth) return toast("⚠️ أضف إعدادات Firebase أولًا");
   const email = emailVal(), pass = passVal();
   doAuth(
     () => user.linkWithCredential(firebase.auth.EmailAuthProvider.credential(email, pass)),
@@ -713,6 +757,7 @@ $("email-signup").onclick = () => {
   );
 };
 $("email-reset").onclick = async () => {
+  if (!auth) return toast("⚠️ أضف إعدادات Firebase أولًا");
   if (!emailVal()) return toast("اكتب بريدك الإلكتروني أولًا");
   try { await auth.sendPasswordResetEmail(emailVal()); toast("📩 أرسلنا رابط إعادة تعيين كلمة المرور"); }
   catch (e) { toast(errMsg(e)); }
@@ -720,6 +765,7 @@ $("email-reset").onclick = async () => {
 
 // الجوال
 $("login-send").onclick = async () => {
+  if (!auth) return toast("⚠️ أضف إعدادات Firebase أولًا");
   const phone = $("login-phone").value.trim();
   if (!/^\+\d{8,15}$/.test(phone)) return toast("اكتب الرقم بصيغة دولية مثل +9665XXXXXXXX");
   try {
@@ -734,12 +780,14 @@ $("login-send").onclick = async () => {
   }
 };
 $("login-verify").onclick = async () => {
+  if (!confirmation) return toast("أرسل الرمز أولًا");
   try { await confirmation.confirm($("login-code").value.trim()); modal.style.display = "none"; }
   catch (e) { toast(errMsg(e)); }
 };
 
 // الضيف
 $("login-guest").onclick = async () => {
+  if (!auth) return toast("⚠️ أضف إعدادات Firebase أولًا");
   try { await auth.signInAnonymously(); modal.style.display = "none"; toast("👥 أنت تلعب كضيف"); }
   catch (e) { toast(errMsg(e)); }
 };
