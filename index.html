@@ -25,7 +25,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87CEEB;fon
 #hint{top:calc(124px + var(--t));max-width:92vw;overflow:hidden;text-overflow:ellipsis;transition:opacity .4s}
 #kb-hint{bottom:calc(96px + var(--b));display:none}
 @media (pointer:fine){#kb-hint{display:block}}
-#toast{bottom:calc(230px + var(--b));background:rgba(0,0,0,.7);font-size:13px;padding:8px 18px;opacity:0;transition:opacity .3s;z-index:30}
+#toast{bottom:calc(230px + var(--b));background:rgba(0,0,0,.75);font-size:13px;padding:8px 18px;opacity:0;transition:opacity .3s;z-index:30;white-space:normal;text-align:center;width:max-content;max-width:90vw}
 .top-buttons{position:fixed;top:calc(124px + var(--t));left:14px;display:flex;gap:8px;pointer-events:auto}
 .top-btn{width:40px;height:40px;border-radius:12px;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.5);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);cursor:pointer}
 .top-btn:active{background:rgba(255,255,255,.7);color:#111}
@@ -43,14 +43,16 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87CEEB;fon
 #btn-fly.active{background:rgba(130,177,255,.85);color:#062a63}
 /* نافذة تسجيل الدخول */
 #login-modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:20;pointer-events:auto}
-#login-modal .card{position:relative;width:min(320px,90vw);padding:22px 18px 18px;border-radius:18px;background:#fff;color:#111;display:flex;flex-direction:column;gap:10px;text-align:center}
-#login-modal button,#login-modal input{font:inherit;font-size:15px;padding:11px;border-radius:10px;border:1px solid #ccc;background:#f5f5f5;color:#111}
+#login-modal .card{position:relative;width:min(330px,92vw);max-height:92vh;overflow-y:auto;touch-action:pan-y;padding:24px 18px 18px;border-radius:18px;background:#fff;color:#111;display:flex;flex-direction:column;gap:9px;text-align:center}
+#login-modal button,#login-modal input{font:inherit;font-size:15px;padding:10px;border-radius:10px;border:1px solid #ccc;background:#f5f5f5;color:#111}
 #login-modal button{cursor:pointer;font-weight:700}
 #login-modal input{background:#fff;user-select:text;-webkit-user-select:text}
 #login-modal .close{position:absolute;top:8px;left:12px;cursor:pointer;font-size:18px}
-#login-modal .or{font-size:12px;color:#666}
-#login-code-row{display:none;gap:8px}
-#login-code-row input{flex:1;min-width:0}
+#login-modal .or{font-size:12px;color:#666;margin-top:4px}
+#login-modal .row{display:flex;gap:8px}
+#login-modal .row>*{flex:1;min-width:0}
+#login-modal button.link{background:none;border:none;color:#1a73e8;font-size:13px;padding:2px}
+#login-code-row{display:none}
 </style>
 
 <!-- Firebase -->
@@ -100,16 +102,32 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87CEEB;fon
   <div id="login-modal">
     <div class="card">
       <div class="close" id="login-close">✕</div>
-      <b>سجّل دخولك لحفظ تقدمك</b>
+      <b id="login-title">سجّل دخولك لحفظ تقدمك</b>
+
       <button id="login-google">المتابعة بـ Google</button>
       <button id="login-apple">المتابعة بـ Apple</button>
+      <button id="login-ms">المتابعة بـ Microsoft</button>
+      <button id="login-gh">المتابعة بـ GitHub</button>
+
+      <div class="or">أو بالبريد الإلكتروني</div>
+      <input id="login-email" type="email" dir="ltr" placeholder="name@example.com" autocomplete="email">
+      <input id="login-pass" type="password" dir="ltr" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password">
+      <div class="row">
+        <button id="email-login">دخول</button>
+        <button id="email-signup">حساب جديد</button>
+      </div>
+      <button id="email-reset" class="link">نسيت كلمة المرور؟</button>
+
       <div class="or">أو برقم الجوال</div>
       <input id="login-phone" type="tel" dir="ltr" placeholder="+9665XXXXXXXX">
       <button id="login-send">إرسال الرمز</button>
-      <div id="login-code-row">
+      <div id="login-code-row" class="row">
         <input id="login-code" type="text" inputmode="numeric" dir="ltr" placeholder="الرمز">
         <button id="login-verify">تأكيد</button>
       </div>
+
+      <div class="or" id="guest-or">أو</div>
+      <button id="login-guest">المتابعة كضيف</button>
       <div id="recaptcha-box"></div>
     </div>
   </div>
@@ -282,7 +300,7 @@ function toast(msg) {
   el.textContent = msg;
   el.style.opacity = "1";
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.style.opacity = "0"; }, 2200);
+  toastTimer = setTimeout(() => { el.style.opacity = "0"; }, 2600);
 }
 let audioCtx = null, soundOn = true;
 function ensureAudio() {
@@ -591,9 +609,42 @@ $("btn-reset").addEventListener("click", async () => {
 const modal = $("login-modal");
 let confirmation = null, recaptcha = null;
 
+const AUTH_ERRORS = {
+  "auth/invalid-credential": "البريد أو كلمة المرور غير صحيحة",
+  "auth/wrong-password": "كلمة المرور غير صحيحة",
+  "auth/user-not-found": "لا يوجد حساب بهذا البريد",
+  "auth/email-already-in-use": "هذا البريد مسجّل مسبقًا، استخدم «دخول»",
+  "auth/weak-password": "كلمة المرور ضعيفة (6 أحرف على الأقل)",
+  "auth/invalid-email": "البريد الإلكتروني غير صالح",
+  "auth/missing-password": "اكتب كلمة المرور",
+  "auth/popup-blocked": "المتصفح حظر النافذة، اسمح بالنوافذ المنبثقة",
+  "auth/popup-closed-by-user": "أُغلقت نافذة تسجيل الدخول",
+  "auth/cancelled-popup-request": "أُغلقت نافذة تسجيل الدخول",
+  "auth/account-exists-with-different-credential": "هذا البريد مسجّل بطريقة دخول أخرى، جرّبها",
+  "auth/unauthorized-domain": "الدومين غير مضاف في Authorized domains",
+  "auth/operation-not-allowed": "طريقة الدخول غير مفعّلة في Firebase",
+  "auth/too-many-requests": "محاولات كثيرة، حاول لاحقًا",
+  "auth/invalid-verification-code": "الرمز غير صحيح",
+  "auth/invalid-phone-number": "رقم الجوال غير صالح",
+  "auth/network-request-failed": "مشكلة في الاتصال بالإنترنت"
+};
+const errMsg = e => "⚠️ " + (AUTH_ERRORS[e && e.code] || "حدث خطأ، حاول مرة أخرى");
+
+function updateLoginBtn() {
+  $("btn-login").textContent = !user ? "👤" : user.isAnonymous ? "👥" : "✅";
+}
+
+function openModal() {
+  const guest = !!(user && user.isAnonymous);
+  $("login-title").textContent = guest ? "أنت تلعب كضيف — سجّل دخولك لتحتفظ بتقدمك" : "سجّل دخولك لحفظ تقدمك";
+  $("login-guest").style.display = user ? "none" : "";
+  $("guest-or").style.display = user ? "none" : "";
+  modal.style.display = "flex";
+}
+
 if (auth) auth.onAuthStateChanged(async u => {
   user = u;
-  $("btn-login").textContent = u ? "✅" : "👤";
+  updateLoginBtn();
   if (!u) return;
   try {
     const snap = await db.collection("users").doc(u.uid).get();
@@ -609,22 +660,65 @@ if (auth) auth.onAuthStateChanged(async u => {
 
 $("btn-login").addEventListener("click", async () => {
   if (!auth) return toast("⚠️ أضف إعدادات Firebase أولًا");
-  if (!user) { modal.style.display = "flex"; return; }
+  if (!user || user.isAnonymous) return openModal();
   const now = performance.now();
   if (now - lastLogoutTap < 3000) { saveWorld(); await auth.signOut(); toast("تم تسجيل الخروج"); }
   else { lastLogoutTap = now; toast("اضغط مرة ثانية لتسجيل الخروج"); }
 });
 
-async function popupLogin(provider) {
-  try { await auth.signInWithPopup(provider); modal.style.display = "none"; }
-  catch (e) { toast("⚠️ فشل تسجيل الدخول"); }
+// الضيف الذي يسجّل دخوله يُربط حسابه الجديد بنفس تقدمه؛ وإن كان الحساب موجودًا مسبقًا يُحمَّل تقدم ذلك الحساب
+async function doAuth(link, signIn) {
+  try {
+    if (user && user.isAnonymous) {
+      try { await link(); updateLoginBtn(); }
+      catch (e) {
+        if (e.code === "auth/credential-already-in-use" && e.credential) await auth.signInWithCredential(e.credential);
+        else throw e;
+      }
+    } else {
+      await signIn();
+    }
+    modal.style.display = "none";
+  } catch (e) { toast(errMsg(e)); }
 }
+
+const popupLogin = p => doAuth(() => user.linkWithPopup(p), () => auth.signInWithPopup(p));
+
 $("login-google").onclick = () => popupLogin(new firebase.auth.GoogleAuthProvider());
+$("login-gh").onclick = () => popupLogin(new firebase.auth.GithubAuthProvider());
+$("login-ms").onclick = () => {
+  const p = new firebase.auth.OAuthProvider("microsoft.com");
+  p.setCustomParameters({ prompt: "select_account" });
+  popupLogin(p);
+};
 $("login-apple").onclick = () => {
   const p = new firebase.auth.OAuthProvider("apple.com");
   p.addScope("email"); p.addScope("name");
   popupLogin(p);
 };
+
+// البريد وكلمة المرور
+const emailVal = () => $("login-email").value.trim();
+const passVal = () => $("login-pass").value;
+
+$("email-login").onclick = async () => {
+  try { await auth.signInWithEmailAndPassword(emailVal(), passVal()); modal.style.display = "none"; }
+  catch (e) { toast(errMsg(e)); }
+};
+$("email-signup").onclick = () => {
+  const email = emailVal(), pass = passVal();
+  doAuth(
+    () => user.linkWithCredential(firebase.auth.EmailAuthProvider.credential(email, pass)),
+    () => auth.createUserWithEmailAndPassword(email, pass)
+  );
+};
+$("email-reset").onclick = async () => {
+  if (!emailVal()) return toast("اكتب بريدك الإلكتروني أولًا");
+  try { await auth.sendPasswordResetEmail(emailVal()); toast("📩 أرسلنا رابط إعادة تعيين كلمة المرور"); }
+  catch (e) { toast(errMsg(e)); }
+};
+
+// الجوال
 $("login-send").onclick = async () => {
   const phone = $("login-phone").value.trim();
   if (!/^\+\d{8,15}$/.test(phone)) return toast("اكتب الرقم بصيغة دولية مثل +9665XXXXXXXX");
@@ -634,15 +728,22 @@ $("login-send").onclick = async () => {
     $("login-code-row").style.display = "flex";
     toast("📩 تم إرسال الرمز");
   } catch (e) {
-    toast("⚠️ تعذّر إرسال الرمز");
+    toast(errMsg(e));
     if (recaptcha) recaptcha.clear();
     recaptcha = null;
   }
 };
 $("login-verify").onclick = async () => {
   try { await confirmation.confirm($("login-code").value.trim()); modal.style.display = "none"; }
-  catch (e) { toast("⚠️ الرمز غير صحيح"); }
+  catch (e) { toast(errMsg(e)); }
 };
+
+// الضيف
+$("login-guest").onclick = async () => {
+  try { await auth.signInAnonymously(); modal.style.display = "none"; toast("👥 أنت تلعب كضيف"); }
+  catch (e) { toast(errMsg(e)); }
+};
+
 $("login-close").onclick = () => { modal.style.display = "none"; };
 
 // ===== التصادم =====
